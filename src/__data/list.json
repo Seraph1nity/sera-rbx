@@ -1,14 +1,8 @@
 [
   {
     "Name": "BIAST.rbxl",
-    "Description": "test",
+    "Description": "BREAK IN AND STEAL THINGZ Source RBXL",
     "Author": "Sera",
     "File": "rbxls/BIAST/BIAST.rbxl"
-  },
-  {
-    "Name": "CoolModel.rbxl",
-    "Description": "Another model",
-    "Author": "SomeAuthor",
-    "File": "rbxls/Example2/CoolModel.rbxl"
   }
 ]
