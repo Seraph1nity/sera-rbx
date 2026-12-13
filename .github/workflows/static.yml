@@ -4,7 +4,7 @@ name: Deploy static content to Pages
 on:
   workflow_run:
     workflows:
-      - Generate Archive
+      - Update repository list.json
     types:
       - completed
     branches:
