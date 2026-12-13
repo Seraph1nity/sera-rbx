@@ -46,8 +46,8 @@ ___  ___ _ __ __ _       _ __| |____  __
 |___/\___|_|  \__,_|     |_|  |_.__/_/\_\
 </pre>
 </header>
-<div><span class="prompt">root@rbx:~#</span> <span class="command">ls ./rbxls</span></div>
-<ul id="files"><li id="error">[ loading ]</li></ul>
+<div><span class="prompt">sera@sera.win:~#</span> <span class="command">ls ./rbxls</span></div>
+<ul id="files"><li id="error">Loading...</li></ul>
 <br>
 <div><span class="prompt">echo "administrated by <a href="https://discord.gg/EZvEf2WucJ">the Skidsphere.</a>"</span></div>
 </main>
@@ -63,7 +63,7 @@ fetch('./__data/list.json').then(r=>r.json()).then(files=>{
     info.textContent=` (${Description||''}) | ${Author||''}`;
     row.append(link,info);list.append(row);
   });
-  if(!files.length)list.textContent='[ archive empty ]';
+  if(!files.length)list.textContent='There is nothing here but us chickens!';
 }).catch(()=>document.getElementById('files').textContent='[ failed to read ./__data/list.json ]');
 </script>
 </body>
