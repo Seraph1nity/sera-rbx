@@ -1,0 +1,43 @@
+name: builder.lua
+
+on:
+  push:
+    paths:
+      - 'rbxls/**'
+      - 'scripts/builder.lua'
+      - '.github/workflows/generate.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Lua
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.4
+
+      - name: Generate list.json
+        run: lua5.4 scripts/generate.lua
+
+      - name: Commit generated list
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if ! git diff --quiet -- source/list.json; then
+            git add source/__data/list.json
+            git commit -m "chore: update RBXL list"
+            git push
+          else
+            echo "No changes to list.json"
+          fi

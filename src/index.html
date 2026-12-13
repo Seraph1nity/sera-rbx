@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>rbx.sera.win</title>
+<style>
+*{box-sizing:border-box}
+html,body{min-height:100%;margin:0;background:#080808;color:#ddd}
+body{padding:24px;font:14px/1.5 monospace}
+main{width:min(100%,860px);min-height:calc(100vh - 48px);margin:auto;padding:22px;background:#000;border:1px solid #444}
+pre{margin:0 0 18px;overflow-x:auto;color:#fff;font:inherit;line-height:1.2;white-space:pre}
+header{margin-bottom:18px}
+.prompt{color:#888}
+.command{color:#fff}
+#files{margin:10px 0 0;padding:0;list-style:none}
+#files li{padding:2px 0;overflow-wrap:anywhere}
+a{color:#ddd;text-decoration:none}
+a:hover{text-decoration:underline;color:#fff}
+.details{color:#777}
+#error{color:#888}
+@media(max-width:520px){body{padding:0}main{min-height:100vh;padding:16px;border:0}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<pre> ____  ____  __  __
+|  _ \/ __ \/  \/  |
+| |_) | |  | | |\/| |
+|  _ &lt;| |__| | |  | |
+|_| \_\\____/|_|  |_|</pre>
+<div><span class="prompt">root@rbx:~#</span> <span class="command">cat ./__data/list.json</span></div>
+</header>
+<div><span class="prompt">root@rbx:~#</span> <span class="command">ls ./rbxls</span></div>
+<ul id="files"><li id="error">[ loading ]</li></ul>
+</main>
+<script>
+fetch('./__data/list.json').then(r=>r.json()).then(files=>{
+  const list=document.getElementById('files');
+  list.textContent='';
+  files.forEach(({Name,Description,Author,File})=>{
+    const row=document.createElement('li'),link=document.createElement('a'),info=document.createElement('span');
+    link.textContent=Name;
+    if(Name){const filename=Name.split('/').pop();const dirname=filename.replace(/\.(rbxlx?)$/i,'');const path=['rbxls',dirname,filename].map(encodeURIComponent).join('/');link.href='https://raw.githubusercontent.com/Seraph1nity/sera-rbx/main/'+path;link.target='_blank';link.rel='noopener';}
+    info.className='details';
+    info.textContent=` (${Description||''}) |${Author||''}`;
+    row.append(link,info);list.append(row);
+  });
+  if(!files.length)list.textContent='[ archive empty ]';
+}).catch(()=>document.getElementById('files').textContent='[ failed to read ./__data/list.json ]');
+</script>
+</body>
+</html>
