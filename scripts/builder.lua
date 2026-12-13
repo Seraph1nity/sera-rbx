@@ -19,6 +19,13 @@ local function read_file(path)
     return content
 end
 
+local function file_exists(path)
+    local file = io.open(path, "rb")
+    if not file then return false end
+    file:close()
+    return true
+end
+
 local function write_file(path, content)
     local file = assert(io.open(path, "w"))
     file:write(content)
@@ -163,46 +170,56 @@ local function generate()
 
     table.sort(files)
 
+    -- Always create a fresh list.
+    -- Old entries are never retained.
     local entries = {}
 
     for _, file_path in ipairs(files) do
-        local directory = file_path:match("^(.*)/[^/]+$")
-        local filename = file_path:match("([^/]+)$")
-        local name = filename:gsub("%.[^.]+$", "")
+        -- Ignore files that disappeared during scanning.
+        if not file_exists(file_path) then
+            print("Skipped (file no longer exists): " .. file_path)
+        else
+            local directory = file_path:match("^(.*)/[^/]+$")
+            local filename = file_path:match("([^/]+)$")
+            local name = filename:gsub("%.[^.]+$", "")
 
-        -- Files inside a folder named ".rbxl"
-        -- use the parent folder's name for metadata.
-        if directory:match("/?([^/]+)$") == ".rbxl" then
-            name = directory:match("([^/]+)/%.rbxl$")
-                or name
+            -- Handle files inside a folder named ".rbxl".
+            if directory:match("/?([^/]+)$") == ".rbxl" then
+                name = directory:match("([^/]+)/%.rbxl$")
+                    or name
+            end
+
+            local toml_path = directory .. "/" .. name .. ".toml"
+
+            local metadata = parse_toml(toml_path)
+
+            -- Support the legacy shared metadata file.
+            if not metadata then
+                metadata = parse_toml(directory .. "/data.toml")
+            end
+
+            local author = get_git_author(file_path)
+
+            -- Generate metadata if neither file exists.
+            if not metadata then
+                generate_toml(toml_path, name, author)
+                metadata = parse_toml(toml_path)
+            end
+
+            -- Check again before adding the entry.
+            if file_exists(file_path) then
+                entries[#entries + 1] = {
+                    Name = metadata.Name or filename,
+                    Description = metadata.Description or "",
+                    Author = metadata.Author or author,
+                    File = file_path
+                }
+
+                print("Added: " .. filename)
+            else
+                print("Skipped (file disappeared): " .. file_path)
+            end
         end
-
-        local toml_path = directory .. "/" .. name .. ".toml"
-
-        -- Also support the shared data.toml format.
-        local metadata = parse_toml(toml_path)
-
-        if not metadata then
-            metadata = parse_toml(directory .. "/data.toml")
-        end
-
-        local author = get_git_author(file_path)
-
-        if not metadata then
-            generate_toml(toml_path, name, author)
-            metadata = parse_toml(toml_path)
-        end
-
-        local entry = {
-            Name = metadata.Name or filename,
-            Description = metadata.Description or "",
-            Author = metadata.Author or author,
-            File = file_path
-        }
-
-        entries[#entries + 1] = entry
-
-        print("Added: " .. filename)
     end
 
     local output = {}
@@ -211,6 +228,7 @@ local function generate()
         output[#output + 1] = encode_entry(entry)
     end
 
+    -- Overwrite list.json with only currently existing files.
     write_file(
         OUTPUT,
         "[\n" .. table.concat(output, ",\n") .. "\n]\n"
