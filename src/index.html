@@ -1,3 +1,7 @@
+<!--
+Hey ya! sera here,if you wanna add something just open a PR about that!
+-->
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -5,6 +9,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#000000">
 <title>rbx.sera.win</title>
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="rbx.sera.win">
+<meta property="og:description" content="A Roblox places archive, Administrated by the Skidsphere!">
+<meta property="og:url" content="https://rbx.sera.win/">
+<meta property="og:image" content="https://rbx.sera.win/__data/banner.png">
+<meta name="theme-color" content="#080808">
+
 <style>
 *{box-sizing:border-box}
 html,body{min-height:100%;margin:0;background:#080808;color:#ddd}
@@ -16,8 +28,8 @@ header{margin-bottom:18px}
 .command{color:#fff}
 #files{margin:10px 0 0;padding:0;list-style:none}
 #files li{padding:2px 0;overflow-wrap:anywhere}
-a{color:#ddd;text-decoration:none}
-a:hover{text-decoration:underline;color:#fff}
+a{color:#4488ff;text-decoration:none}
+a:hover{text-decoration:underline;color:#66aaff}
 .details{color:#777}
 #error{color:#888}
 @media(max-width:520px){body{padding:0}main{min-height:100vh;padding:16px;border:0}}
@@ -33,10 +45,11 @@ ___  ___ _ __ __ _       _ __| |____  __
 \__ |  __| | | (_| |_____| |  | |_) >  <
 |___/\___|_|  \__,_|     |_|  |_.__/_/\_\
 </pre>
-<div><span class="prompt">root@rbx:~#</span> <span class="command">cat ./__data/list.json</span></div>
 </header>
 <div><span class="prompt">root@rbx:~#</span> <span class="command">ls ./rbxls</span></div>
 <ul id="files"><li id="error">[ loading ]</li></ul>
+<br>
+<div><span class="prompt">root@rbx:~#</span> <span class="command">echo "administrated by <a href="https://discord.gg/EZvEf2WucJ">the Skidsphere.</a>"</span></div>
 </main>
 <script>
 fetch('./__data/list.json').then(r=>r.json()).then(files=>{
@@ -47,7 +60,7 @@ fetch('./__data/list.json').then(r=>r.json()).then(files=>{
     link.textContent=Name;
     if(Name){const filename=Name.split('/').pop();const dirname=filename.replace(/\.(rbxlx?)$/i,'');const path=['rbxls',dirname,filename].map(encodeURIComponent).join('/');link.href='https://raw.githubusercontent.com/Seraph1nity/sera-rbx/main/'+path;link.target='_blank';link.rel='noopener';}
     info.className='details';
-    info.textContent=` (${Description||''}) |${Author||''}`;
+    info.textContent=` (${Description||''}) | ${Author||''}`;
     row.append(link,info);list.append(row);
   });
   if(!files.length)list.textContent='[ archive empty ]';
