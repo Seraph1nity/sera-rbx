@@ -1,6 +1,6 @@
 
 local ROOT = "rbxls"
-local OUTPUT = "source/__data/list.json"
+local OUTPUT = "src/__data/list.json"
 
 local function trim(s)
     return s:match("^%s*(.-)%s*$")
