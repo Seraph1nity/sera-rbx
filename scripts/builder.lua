@@ -19,11 +19,15 @@ local function read_file(path)
     return content
 end
 
+local function write_file(path, content)
+    local file = assert(io.open(path, "w"))
+    file:write(content)
+    file:close()
+end
+
 local function parse_value(value)
     value = trim(value)
 
-    -- Support standard TOML strings and the backtick
-    -- format from the original example.
     local quote = value:sub(1, 1)
 
     if quote == '"' and value:sub(-1) == '"' then
@@ -74,6 +78,32 @@ local function get_git_author(path)
     return author
 end
 
+local function toml_escape(value)
+    return tostring(value)
+        :gsub("\\", "\\\\")
+        :gsub('"', '\\"')
+        :gsub("\n", "\\n")
+        :gsub("\r", "\\r")
+end
+
+local function generate_toml(path, name, author)
+    local content = string.format(
+        [=[
+[[Info]]
+Name = "%s"
+Description = "%s"
+Author = "%s"
+]=],
+        toml_escape(name .. ".rbxl"),
+        toml_escape(name .. " Source RBXL"),
+        toml_escape(author)
+    )
+
+    write_file(path, content)
+
+    print("Generated metadata: " .. path)
+end
+
 local function json_escape(value)
     local replacements = {
         ['"'] = '\\"',
@@ -112,12 +142,11 @@ local function encode_entry(entry)
 end
 
 local function generate()
-    os.execute("mkdir -p source")
+    os.execute("mkdir -p src/__data")
 
-    -- Find all RBXL files recursively.
     local pipe = io.popen(
         "find " .. shell_quote(ROOT)
-        .. " -type f -iname '*.rbxl' -print"
+        .. " -type f \\( -iname '*.rbxl' -o -iname '*.rbxm' \\) -print"
     )
 
     if not pipe then
@@ -136,27 +165,44 @@ local function generate()
 
     local entries = {}
 
-    for _, rbxl_path in ipairs(files) do
-        local directory = rbxl_path:match("^(.*)/[^/]+$")
-        local filename = rbxl_path:match("([^/]+)$")
+    for _, file_path in ipairs(files) do
+        local directory = file_path:match("^(.*)/[^/]+$")
+        local filename = file_path:match("([^/]+)$")
+        local name = filename:gsub("%.[^.]+$", "")
 
-        local toml_path = directory .. "/data.toml"
+        -- Files inside a folder named ".rbxl"
+        -- use the parent folder's name for metadata.
+        if directory:match("/?([^/]+)$") == ".rbxl" then
+            name = directory:match("([^/]+)/%.rbxl$")
+                or name
+        end
+
+        local toml_path = directory .. "/" .. name .. ".toml"
+
+        -- Also support the shared data.toml format.
         local metadata = parse_toml(toml_path)
 
-        if metadata then
-            local entry = {
-                Name = filename,
-                Description = metadata.Description or "",
-                Author = get_git_author(rbxl_path),
-                File = rbxl_path
-            }
-
-            entries[#entries + 1] = entry
-
-            print("Added: " .. filename)
-        else
-            print("Skipped (missing data.toml): " .. directory)
+        if not metadata then
+            metadata = parse_toml(directory .. "/data.toml")
         end
+
+        local author = get_git_author(file_path)
+
+        if not metadata then
+            generate_toml(toml_path, name, author)
+            metadata = parse_toml(toml_path)
+        end
+
+        local entry = {
+            Name = metadata.Name or filename,
+            Description = metadata.Description or "",
+            Author = metadata.Author or author,
+            File = file_path
+        }
+
+        entries[#entries + 1] = entry
+
+        print("Added: " .. filename)
     end
 
     local output = {}
@@ -165,13 +211,10 @@ local function generate()
         output[#output + 1] = encode_entry(entry)
     end
 
-    local file = assert(io.open(OUTPUT, "w"))
-
-    file:write("[\n")
-    file:write(table.concat(output, ",\n"))
-    file:write("\n]\n")
-
-    file:close()
+    write_file(
+        OUTPUT,
+        "[\n" .. table.concat(output, ",\n") .. "\n]\n"
+    )
 
     print(string.format(
         "Generated %s with %d entries.",
